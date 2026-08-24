@@ -1,0 +1,90 @@
+### Requisições de exemplo — abra no IntelliJ (HTTP Client) ou na extensão REST Client do VS Code.
+### Os endpoints REST funcionam sem chave de IA; os de /api/assistant exigem OPENAI_API_KEY.
+
+@host = http://localhost:8080
+
+### 1. Registrar um gasto pelo REST (não usa IA)
+POST {{host}}/api/transactions
+Content-Type: application/json
+
+{
+  "description": "mercado",
+  "amount": 145.90,
+  "category": "ALIMENTACAO",
+  "occurredOn": "2026-08-20"
+}
+
+### 2. Registrar outro gasto, em outra categoria
+POST {{host}}/api/transactions
+Content-Type: application/json
+
+{
+  "description": "gasolina",
+  "amount": 200.00,
+  "category": "TRANSPORTE"
+}
+
+### 3. Validação: valor negativo devolve 400 com mensagem por campo
+POST {{host}}/api/transactions
+Content-Type: application/json
+
+{
+  "description": "mercado",
+  "amount": -50,
+  "category": "ALIMENTACAO"
+}
+
+### 4. Validação de domínio: data futura devolve 422
+POST {{host}}/api/transactions
+Content-Type: application/json
+
+{
+  "description": "mercado",
+  "amount": 50,
+  "category": "ALIMENTACAO",
+  "occurredOn": "2030-01-01"
+}
+
+### 5. Listar gastos de uma categoria
+GET {{host}}/api/transactions?category=ALIMENTACAO
+
+### 6. Melhoria: resumo por categoria no período
+GET {{host}}/api/transactions/summary?start=2026-08-01&end=2026-08-31
+
+### 7. Melhoria: total gasto no período
+GET {{host}}/api/transactions/total?start=2026-08-01&end=2026-08-31
+
+### 8. Assistente por texto — mesmo tool calling do áudio, sem transcrição
+POST {{host}}/api/assistant/text
+Content-Type: application/json
+
+{
+  "message": "gastei 45 reais e noventa centavos no mercado hoje",
+  "withAudio": false
+}
+
+### 9. Assistente por texto — consulta
+POST {{host}}/api/assistant/text
+Content-Type: application/json
+
+{
+  "message": "com o que eu mais gastei este mês?",
+  "withAudio": false
+}
+
+### 10. Assistente por voz — JSON com transcrição, resposta e MP3 em base64
+POST {{host}}/api/assistant/voice
+Content-Type: multipart/form-data; boundary=BOUNDARY
+
+--BOUNDARY
+Content-Disposition: form-data; name="file"; filename="comando.m4a"
+Content-Type: audio/m4a
+
+< ./comando.m4a
+--BOUNDARY--
+
+### 11. Melhoria: auditoria das interações com a IA
+GET {{host}}/api/audit?limit=10
+
+### 12. Console do H2 (usuário sa, sem senha, jdbc:h2:mem:budgeting)
+GET {{host}}/h2-console
