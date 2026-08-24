@@ -199,6 +199,16 @@ Exemplos prontos em [`requests.http`](requests.http).
 
 ## Como testar o fluxo principal
 
+> **No PowerShell do Windows**, `curl` é apelido de `Invoke-WebRequest` e não entende
+> `-X`, `-H` e `-d`. Use `curl.exe --%` (o `--%` faz o PowerShell parar de interpretar
+> a linha) ou o equivalente nativo:
+>
+> ```powershell
+> Invoke-RestMethod -Method POST -Uri http://localhost:8080/api/transactions `
+>   -ContentType "application/json" `
+>   -Body '{"description":"mercado","amount":145.90,"category":"ALIMENTACAO"}'
+> ```
+
 ### Sem chave de API — o núcleo da aplicação
 
 ```bash
@@ -255,6 +265,11 @@ A resposta mostra a ferramenta que o modelo acionou:
 }
 ```
 
+> **O JSON acima é o formato da resposta, não uma execução capturada.** Não tenho
+> chave da OpenAI com crédito, então o caminho que depende do provedor foi validado
+> até a borda — veja [Estado da verificação](#estado-da-verificação). Todos os outros
+> exemplos deste README são saídas reais.
+
 Com áudio (os arquivos `.m4a` de exemplo estão no
 [repositório do expert](https://github.com/digitalinnovationone/dio-spring-boot-learning-track/tree/main/05-spring-ai/src/test/resources/audio)):
 
@@ -280,6 +295,24 @@ auditoria funcionando:
   "durationMs": 4384
 }
 ```
+
+## Estado da verificação
+
+Prefiro deixar explícito o que foi executado e o que não foi:
+
+| Parte | Verificado? | Como |
+|---|---|---|
+| Domínio, casos de uso e validações | sim | 25 testes automatizados, todos passando |
+| Endpoints REST (registro, lista, resumo, total) | sim | Aplicação no ar, respostas reais reproduzidas acima |
+| Tratamento de erro (400 / 422 / 502) | sim | Idem — os JSONs de erro deste README são capturas |
+| Contexto Spring sobe sem credencial | sim | `BudgetingApplicationTests` |
+| Orquestração transcrição → chat → voz → auditoria | sim, com modelos dublados | `AssistantServiceTest`, com Mockito |
+| Auditoria gravando a interação | sim | Registro real, capturado no caso de falha do provedor |
+| Chamada de fato à OpenAI (transcrição, tool calling, TTS) | **não** | Sem chave com crédito. A requisição chega ao provedor e volta `401`, o que confirma a montagem da chamada, mas a resposta do modelo em si não foi exercitada. |
+
+O `401` registrado na auditoria é o que delimita a fronteira: tudo que é código
+próprio está verificado; o que falta é credencial, não implementação. Quem clonar o
+repositório com uma chave válida fecha o fluxo sem alterar nada.
 
 ## Testes
 
